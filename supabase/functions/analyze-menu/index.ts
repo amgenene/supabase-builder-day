@@ -23,23 +23,10 @@ interface AnalyzedItem extends RawMenuItem {
   protein_per_100kcal: number;
 }
 
-interface GroupPick {
-  item_name: string;
-  role: string;
-  why: string;
-}
-
-interface GroupCombo {
-  title: string;
-  summary: string;
-  picks: GroupPick[];
-}
-
 interface PresetMenu {
   restaurant_name: string;
   rip_off_roast: string;
   items: RawMenuItem[];
-  group_combo: GroupCombo;
 }
 
 const PRESETS: Record<string, PresetMenu> = {
@@ -54,16 +41,7 @@ const PRESETS: Record<string, PresetMenu> = {
       { name: "Sofritas Veggie Bowl", price_usd: 11.25, protein_g: 24, calories: 540, category: "Entree", flavor_profile: "Spiced tofu", note: "Add pinto beans to push protein over 30g." },
       { name: "Chicken Quesadilla", price_usd: 12.45, protein_g: 48, calories: 820, category: "Entree", flavor_profile: "Cheesy, toasted", note: "High protein, heavier on calories." },
       { name: "Chips & Guacamole", price_usd: 5.75, protein_g: 4, calories: 770, category: "Side", flavor_profile: "Salty, creamy", note: "Great with friends, brutal for protein-per-dollar." }
-    ],
-    group_combo: {
-      title: "The Midtown Table Split (3 People)",
-      summary: "Anchor the table with double-protein bowls, balance the heat with bright salsas, and split one side so nobody blows $25.",
-      picks: [
-        { item_name: "Double Chicken Bowl (Light Rice, Black Beans)", role: "Protein Anchor", why: "72g protein base that splits cleanly or fuels the hungriest person." },
-        { item_name: "Double Steak Salad (No Dressing)", role: "Fresh & Acidic Contrast", why: "Crisp romaine + charred steak cuts the richness of beans and rice." },
-        { item_name: "Chips & Guacamole", role: "Table Shareable", why: "Split 3 ways it's under $2/person and adds crunchy texture contrast." }
-      ]
-    }
+    ]
   },
   sweetgreen: {
     restaurant_name: "Sweetgreen (Flatiron)",
@@ -75,16 +53,7 @@ const PRESETS: Record<string, PresetMenu> = {
       { name: "Chicken Pesto Parm", price_usd: 15.95, protein_g: 44, calories: 630, category: "Bowl", flavor_profile: "Herby, savory", note: "Strong everyday ratio without add-ons." },
       { name: "Shroomami", price_usd: 15.45, protein_g: 22, calories: 620, category: "Bowl", flavor_profile: "Roasted umami", note: "Delicious flavor, low protein density." },
       { name: "Kale Caesar (No Protein Add-On)", price_usd: 14.95, protein_g: 11, calories: 470, category: "Salad", flavor_profile: "Garlicky, crisp", note: "Needs blackened chicken to justify the NYC price tag." }
-    ],
-    group_combo: {
-      title: "Flatiron Group Lunch (2–3 People)",
-      summary: "Pair warm sweet-heat protein with a crisp, garlicky salad so the table gets hot + cold contrast.",
-      picks: [
-        { item_name: "Hot Honey Chicken Plate (Extra Chicken)", role: "Warm Protein Anchor", why: "Sweet-spicy blackened chicken brings the heavy macros." },
-        { item_name: "Miso Glazed Salmon Plate", role: "Umami Counterpart", why: "Silky miso salmon complements the hot honey spice without competing." },
-        { item_name: "Kale Caesar (No Protein Add-On)", role: "Crisp Table Greens", why: "Split as a shared side salad for crunch and bright lemon acidity." }
-      ]
-    }
+    ]
   },
   cava: {
     restaurant_name: "Cava (SoHo)",
@@ -96,16 +65,7 @@ const PRESETS: Record<string, PresetMenu> = {
       { name: "Steak + Tzatziki Pita", price_usd: 15.95, protein_g: 44, calories: 740, category: "Pita", flavor_profile: "Charred, creamy", note: "Portable and filling." },
       { name: "Falafel Crunch Bowl", price_usd: 14.25, protein_g: 21, calories: 710, category: "Bowl", flavor_profile: "Crispy, herby", note: "High crunch, lower protein per dollar." },
       { name: "Pita Chips & Crazy Feta", price_usd: 7.5, protein_g: 6, calories: 480, category: "Side", flavor_profile: "Salty, tangy", note: "Elite snack, terrible macro math." }
-    ],
-    group_combo: {
-      title: "SoHo Mediterranean Spread (3 People)",
-      summary: "Mix grilled lean protein, spiced harissa heat, and cool dips so every bite hits a different note.",
-      picks: [
-        { item_name: "Double Grilled Chicken + Black Lentils Bowl", role: "Protein Heavyweight", why: "Clean 68g protein anchor with earthy lentils." },
-        { item_name: "Harissa Honey Chicken + SuperGreens Bowl", role: "Sweet-Heat Accent", why: "Bright, spicy contrast against the mild herb chicken." },
-        { item_name: "Pita Chips & Crazy Feta", role: "Shared Dipper", why: "Split across the group for salty, tangy crunch." }
-      ]
-    }
+    ]
   },
   "nyc-deli": {
     restaurant_name: "NYC Corner Deli (Bodega)",
@@ -117,15 +77,7 @@ const PRESETS: Record<string, PresetMenu> = {
       { name: "Bacon Egg & Cheese on Roll", price_usd: 6.5, protein_g: 22, calories: 520, category: "Breakfast", flavor_profile: "Salty, melty", note: "Add an extra egg for +6g protein for $1." },
       { name: "Tuna Salad Wrap", price_usd: 10.25, protein_g: 38, calories: 610, category: "Wrap", flavor_profile: "Creamy, savory", note: "Solid protein, watch the mayo scoop." },
       { name: "Avocado Toast on Sourdough", price_usd: 13.0, protein_g: 7, calories: 420, category: "Breakfast", flavor_profile: "Creamy, lemony", note: "Zero protein density unless you add 2 eggs." }
-    ],
-    group_combo: {
-      title: "Bodega Run for Two (Half-and-Half)",
-      summary: "Cut two contrasting heroes in half — one ultra-lean hot grill sandwich and one cold crisp deli classic.",
-      picks: [
-        { item_name: "Triple Egg White & Grilled Chicken Hero", role: "Hot Protein Anchor", why: "58g protein for $10.50 — unbeatable Manhattan math." },
-        { item_name: "Double Turkey & Swiss on Whole Wheat", role: "Cold & Crisp Contrast", why: "Cool deli turkey + crunchy lettuce & pickles balances the warm hero." }
-      ]
-    }
+    ]
   }
 };
 
@@ -169,13 +121,11 @@ Deno.serve(async (req: Request) => {
       mode = "menu",
       image_url,
       preset_id,
-      group_size = 3,
       meal_price_usd,
     } = body as {
       mode?: "menu" | "food";
       image_url?: string;
       preset_id?: string;
-      group_size?: number;
       meal_price_usd?: number;
     };
 
@@ -387,7 +337,6 @@ Return ONLY valid JSON.`;
     let restaurantName = "";
     let rawItems: RawMenuItem[] = [];
     let ripOffRoast = "";
-    let groupCombo: GroupCombo | null = null;
     let finalImageUrl: string | null = image_url ?? null;
 
     if (preset_id && PRESETS[preset_id]) {
@@ -395,7 +344,6 @@ Return ONLY valid JSON.`;
       restaurantName = preset.restaurant_name;
       rawItems = preset.items;
       ripOffRoast = preset.rip_off_roast;
-      groupCombo = preset.group_combo;
     } else if (image_url) {
       if (geminiKey) {
         const imgRes = await fetch(image_url);
@@ -410,7 +358,7 @@ Return ONLY valid JSON.`;
 
         const promptText = `You are a witty NYC nutrition & value analyst. Analyze this restaurant menu image.
 Extract 3 to 12 real menu items with their visible prices in USD, realistic estimated protein_g (grams) and calories (kcal), category, short flavor_profile, and a short 1-line ordering note.
-Also write a funny 1-line NYC-style roast of the worst protein-per-dollar item (rip_off_roast), and recommend a complementary group_combo of 2-3 dishes for ${group_size} people dining together that balance protein, flavor, and texture.
+Also write a funny 1-line NYC-style roast of the worst protein-per-dollar item (rip_off_roast).
 Return ONLY valid JSON matching the schema.`;
 
         const geminiRes = await fetch(
@@ -432,7 +380,7 @@ Return ONLY valid JSON matching the schema.`;
                 responseMimeType: "application/json",
                 responseSchema: {
                   type: "OBJECT",
-                  required: ["restaurant_name", "rip_off_roast", "items", "group_combo"],
+                  required: ["restaurant_name", "rip_off_roast", "items"],
                   properties: {
                     restaurant_name: { type: "STRING" },
                     rip_off_roast: { type: "STRING" },
@@ -449,26 +397,6 @@ Return ONLY valid JSON matching the schema.`;
                           category: { type: "STRING" },
                           flavor_profile: { type: "STRING" },
                           note: { type: "STRING" },
-                        },
-                      },
-                    },
-                    group_combo: {
-                      type: "OBJECT",
-                      required: ["title", "summary", "picks"],
-                      properties: {
-                        title: { type: "STRING" },
-                        summary: { type: "STRING" },
-                        picks: {
-                          type: "ARRAY",
-                          items: {
-                            type: "OBJECT",
-                            required: ["item_name", "role", "why"],
-                            properties: {
-                              item_name: { type: "STRING" },
-                              role: { type: "STRING" },
-                              why: { type: "STRING" },
-                            },
-                          },
                         },
                       },
                     },
@@ -499,7 +427,6 @@ Return ONLY valid JSON matching the schema.`;
         restaurantName = parsed.restaurant_name || "Scanned Menu";
         rawItems = parsed.items || [];
         ripOffRoast = parsed.rip_off_roast || "Paying NYC rent prices for basically zero protein.";
-        groupCombo = parsed.group_combo || null;
       } else if (openaiKey) {
 
       const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -515,14 +442,14 @@ Return ONLY valid JSON matching the schema.`;
             {
               role: "system",
               content:
-                "You are a witty NYC nutrition & value analyst. Extract real menu items and their visible prices from the menu image. Estimate realistic protein (grams) and calories for each item. Also write a funny 1-line roast of the worst protein-per-dollar item, and recommend a complementary group combo of 2-3 dishes that balance protein, flavor, and texture for a group dining together.",
+                "You are a witty NYC nutrition & value analyst. Extract real menu items and their visible prices from the menu image. Estimate realistic protein (grams) and calories for each item. Also write a funny 1-line roast of the worst protein-per-dollar item.",
             },
             {
               role: "user",
               content: [
                 {
                   type: "text",
-                  text: `Analyze this restaurant menu image. Extract 5 to 12 items with their prices in USD, realistic estimated protein_g and calories, and recommend a complementary group combo for ${group_size} people.`,
+                  text: "Analyze this restaurant menu image. Extract 5 to 12 items with their prices in USD, realistic estimated protein_g and calories.",
                 },
                 {
                   type: "image_url",
@@ -539,7 +466,7 @@ Return ONLY valid JSON matching the schema.`;
               schema: {
                 type: "object",
                 additionalProperties: false,
-                required: ["restaurant_name", "rip_off_roast", "items", "group_combo"],
+                required: ["restaurant_name", "rip_off_roast", "items"],
                 properties: {
                   restaurant_name: { type: "string" },
                   rip_off_roast: { type: "string" },
@@ -557,28 +484,6 @@ Return ONLY valid JSON matching the schema.`;
                         category: { type: "string" },
                         flavor_profile: { type: "string" },
                         note: { type: "string" },
-                      },
-                    },
-                  },
-                  group_combo: {
-                    type: "object",
-                    additionalProperties: false,
-                    required: ["title", "summary", "picks"],
-                    properties: {
-                      title: { type: "string" },
-                      summary: { type: "string" },
-                      picks: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          additionalProperties: false,
-                          required: ["item_name", "role", "why"],
-                          properties: {
-                            item_name: { type: "string" },
-                            role: { type: "string" },
-                            why: { type: "string" },
-                          },
-                        },
                       },
                     },
                   },
@@ -602,7 +507,6 @@ Return ONLY valid JSON matching the schema.`;
       restaurantName = parsed.restaurant_name || "Scanned Menu";
       rawItems = parsed.items || [];
       ripOffRoast = parsed.rip_off_roast || "Paying NYC rent prices for basically zero protein.";
-      groupCombo = parsed.group_combo || null;
       } else {
         return new Response(
           JSON.stringify({ error: "Missing GEMINI_API_KEY (or OPENAI_API_KEY) secret on Edge Function." }),
@@ -650,7 +554,6 @@ Return ONLY valid JSON matching the schema.`;
         winner,
         rip_off: { ...rip_off, roast: ripOffRoast },
         items,
-        group_combo: groupCombo,
         leaderboard_row: insertedRow ?? null,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

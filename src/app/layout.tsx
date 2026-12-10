@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Protein Per Dollar — NYC Menu Scanner",
   description:
-    "Snap any restaurant menu or food photo. Instant Vision AI ranks every dish by grams of protein per dollar, roasts the rip-offs, and recommends complementary group splits.",
+    "Snap any restaurant menu or food photo. Instant Vision AI ranks every dish by grams of protein per dollar, roasts the rip-offs, and breaks down macros.",
 };
 
 export default function RootLayout({

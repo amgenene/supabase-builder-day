@@ -20,24 +20,11 @@ export interface AnalyzedItem {
   protein_per_100kcal: number;
 }
 
-export interface GroupPick {
-  item_name: string;
-  role: string;
-  why: string;
-}
-
-export interface GroupCombo {
-  title: string;
-  summary: string;
-  picks: GroupPick[];
-}
-
 export interface MenuAnalysisResult {
   restaurant_name: string;
   winner: AnalyzedItem;
   rip_off: AnalyzedItem & { roast: string };
   items: AnalyzedItem[];
-  group_combo: GroupCombo | null;
   leaderboard_row: ScannedMenuRow | null;
 }
 

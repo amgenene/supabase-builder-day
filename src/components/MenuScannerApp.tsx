@@ -147,28 +147,6 @@ const INITIAL_CAVA_RESULT: MenuAnalysisResult = {
       protein_per_100kcal: 2.6,
     },
   ],
-  group_combo: {
-    title: "Nolita Group Split (3 People)",
-    summary:
-      "Anchor the table with the $12.95 Chicken + Rice value king, balance with sweet-heat Harissa Avocado, and add the crisp Steak Salad for contrast.",
-    picks: [
-      {
-        item_name: "Chicken + Rice ($12.95)",
-        role: "Budget Protein Anchor",
-        why: "3.55g/$ winner — mild herb grilled chicken + cool tzatziki base.",
-      },
-      {
-        item_name: "Harissa Avocado ($17.85)",
-        role: "Sweet-Heat & Creamy",
-        why: "Spicy harissa honey chicken + rich avocado contrasts the clean grilled bowl.",
-      },
-      {
-        item_name: "Greek Goddess Steak Salad ($16.90)",
-        role: "Lean & Crisp Contrast",
-        why: "8.9g/100kcal cutting champion adds charred steak + bright crunch.",
-      },
-    ],
-  },
   leaderboard_row: null,
 };
 
