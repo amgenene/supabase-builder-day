@@ -9,7 +9,6 @@ import {
   Sparkles,
   Trophy,
   Upload,
-  Users,
   AlertTriangle,
   UtensilsCrossed,
   FileText,
@@ -175,8 +174,6 @@ const INITIAL_CAVA_RESULT: MenuAnalysisResult = {
 
 export default function MenuScannerApp() {
   const [workflow, setWorkflow] = useState<WorkflowTab>("menu");
-  const [groupMode, setGroupMode] = useState<boolean>(true);
-  const [groupSize, setGroupSize] = useState<number>(3);
   const [sortMode, setSortMode] = useState<SortMode>("budget");
   const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardTab>("top");
 
@@ -257,7 +254,7 @@ export default function MenuScannerApp() {
       const { data, error: fnErr } = await supabase.functions.invoke<MenuAnalysisResult>(
         "analyze-menu",
         {
-          body: { mode: "menu", preset_id: presetId, group_size: groupSize },
+          body: { mode: "menu", preset_id: presetId },
         }
       );
 
@@ -301,12 +298,12 @@ export default function MenuScannerApp() {
         .from("menu-scans")
         .getPublicUrl(fileName);
 
-      setScanStage("Gemini Vision extracting prices, protein & group splits...");
+      setScanStage("Gemini Vision extracting prices, protein & rip-offs...");
 
       const { data, error: fnErr } = await supabase.functions.invoke<MenuAnalysisResult>(
         "analyze-menu",
         {
-          body: { mode: "menu", image_url: pubData.publicUrl, group_size: groupSize },
+          body: { mode: "menu", image_url: pubData.publicUrl },
         }
       );
 
@@ -420,7 +417,7 @@ export default function MenuScannerApp() {
                 Protein Per Dollar
               </h1>
               <p className="text-xs text-stone-500">
-                Snap any NYC menu or food pic → instant g/$ math, rip-off roasts &amp; group splits
+                Snap any NYC menu or food pic → instant g/$ math, rip-off roasts &amp; full macro breakdown
               </p>
             </div>
           </div>
@@ -452,9 +449,9 @@ export default function MenuScannerApp() {
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-stone-900">1. Menu Scanner &amp; Group Split</div>
+              <div className="text-sm font-bold text-stone-900">1. Menu Scanner</div>
               <div className="text-xs text-stone-500 truncate">
-                Rank any menu by g/$ + complementary group dishes
+                Rank any menu by g/$, cutting ratio &amp; max protein
               </div>
             </div>
           </button>
@@ -677,62 +674,13 @@ export default function MenuScannerApp() {
               id="scanner"
               className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-stone-900">
-                    Scan Any Menu Photo or Pick an NYC Spot
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Upload a screenshot or menu board to replace the verdict below in real time
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200">
-                    <button
-                      type="button"
-                      onClick={() => setGroupMode(false)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                        !groupMode
-                          ? "bg-white text-stone-900 shadow-xs"
-                          : "text-stone-500 hover:text-stone-900"
-                      }`}
-                    >
-                      Solo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setGroupMode(true)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                        groupMode
-                          ? "bg-white text-stone-900 shadow-xs"
-                          : "text-stone-500 hover:text-stone-900"
-                      }`}
-                    >
-                      <Users className="w-3.5 h-3.5 text-amber-600" />
-                      Group Split
-                    </button>
-                  </div>
-
-                  {groupMode && (
-                    <div className="flex items-center gap-1 text-xs">
-                      {[2, 3, 4].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => setGroupSize(n)}
-                          className={`w-7 h-7 rounded-lg border font-semibold transition ${
-                            groupSize === n
-                              ? "bg-amber-50 border-amber-400 text-amber-800"
-                              : "bg-white border-stone-200 text-stone-500 hover:text-stone-900"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              <div>
+                <h2 className="text-sm font-bold text-stone-900">
+                  Scan Any Menu Photo or Pick an NYC Spot
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Upload a screenshot or menu board to replace the breakdown below in real time
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
@@ -881,40 +829,6 @@ export default function MenuScannerApp() {
                   </p>
                 </div>
               </div>
-
-              {/* Complementary Group Combo */}
-              {result.group_combo && groupMode && (
-                <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-amber-700" />
-                      <h3 className="text-sm font-bold text-stone-900">
-                        {result.group_combo.title}
-                      </h3>
-                    </div>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 font-semibold">
-                      Complementary Group Split
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-600">{result.group_combo.summary}</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {result.group_combo.picks.map((pick, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-xl bg-white border border-amber-200/80 space-y-1"
-                      >
-                        <div className="text-[11px] font-bold uppercase tracking-wide text-amber-700">
-                          {pick.role}
-                        </div>
-                        <div className="text-xs font-bold text-stone-900 leading-snug">
-                          {pick.item_name}
-                        </div>
-                        <p className="text-xs text-stone-600 leading-relaxed">{pick.why}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               {/* Quick Sort Toggles + Ranked List */}
               <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
