@@ -33,10 +33,10 @@ const NYC_PRESETS = [
   { id: "nyc-deli", label: "NYC Deli", sub: "Corner Bodega" },
 ] as const;
 
-const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
-  restaurant_name: "CAVA (Nolita · 50 Spring St, NYC)",
+const INITIAL_CAVA_RESULT: MenuAnalysisResult = {
+  restaurant_name: "CAVA (Nolita · 50 Spring St)",
   winner: {
-    name: "Chicken + Rice Bowl",
+    name: "Chicken + Rice",
     price_usd: 12.95,
     protein_g: 46,
     calories: 700,
@@ -60,7 +60,7 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
   },
   items: [
     {
-      name: "Chicken + Rice Bowl",
+      name: "Chicken + Rice",
       price_usd: 12.95,
       protein_g: 46,
       calories: 700,
@@ -71,7 +71,7 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
       protein_per_100kcal: 6.6,
     },
     {
-      name: "Steak + Harissa Bowl",
+      name: "Steak + Harissa",
       price_usd: 16.9,
       protein_g: 44,
       calories: 620,
@@ -82,7 +82,7 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
       protein_per_100kcal: 7.1,
     },
     {
-      name: "Harissa Avocado Bowl",
+      name: "Harissa Avocado",
       price_usd: 17.85,
       protein_g: 46,
       calories: 830,
@@ -104,7 +104,7 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
       protein_per_100kcal: 8.9,
     },
     {
-      name: "Salmon + Yogurt Dill Bowl",
+      name: "Salmon + Yogurt Dill",
       price_usd: 17.6,
       protein_g: 41,
       calories: 710,
@@ -126,7 +126,7 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
       protein_per_100kcal: 4.2,
     },
     {
-      name: "Falafel Crunch Bowl",
+      name: "Falafel Crunch",
       price_usd: 12.95,
       protein_g: 21,
       calories: 860,
@@ -154,12 +154,12 @@ const FEATURED_CAVA_EXAMPLE: MenuAnalysisResult = {
       "Anchor the table with the $12.95 Chicken + Rice value king, balance with sweet-heat Harissa Avocado, and add the crisp Steak Salad for contrast.",
     picks: [
       {
-        item_name: "Chicken + Rice Bowl ($12.95)",
+        item_name: "Chicken + Rice ($12.95)",
         role: "Budget Protein Anchor",
         why: "3.55g/$ winner — mild herb grilled chicken + cool tzatziki base.",
       },
       {
-        item_name: "Harissa Avocado Bowl ($17.85)",
+        item_name: "Harissa Avocado ($17.85)",
         role: "Sweet-Heat & Creamy",
         why: "Spicy harissa honey chicken + rich avocado contrasts the clean grilled bowl.",
       },
@@ -184,8 +184,8 @@ export default function MenuScannerApp() {
   const [scanStage, setScanStage] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>("/cava-nolita-example.png");
-  const [isFeaturedExample, setIsFeaturedExample] = useState<boolean>(true);
-  const [result, setResult] = useState<MenuAnalysisResult | null>(FEATURED_CAVA_EXAMPLE);
+  const [isInitialSample, setIsInitialSample] = useState<boolean>(true);
+  const [result, setResult] = useState<MenuAnalysisResult>(INITIAL_CAVA_RESULT);
 
   // Workflow 2: Food Pic Estimator state
   const [foodPriceInput, setFoodPriceInput] = useState<string>("15.25");
@@ -198,23 +198,9 @@ export default function MenuScannerApp() {
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const foodInputRef = useRef<HTMLInputElement>(null);
+  const verdictRef = useRef<HTMLElement>(null);
 
-  // 1. Anonymous Auth (best-effort zero-friction session)
-  useEffect(() => {
-    async function initAuth() {
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (!sessionData.session) {
-          await supabase.auth.signInAnonymously();
-        }
-      } catch {
-        // Fallback to anon key seamlessly
-      }
-    }
-    initAuth();
-  }, []);
-
-  // 2. Initial Leaderboard Fetch + Supabase Realtime Subscription
+  // Initial Leaderboard Fetch + Supabase Realtime Subscription
   useEffect(() => {
     let mounted = true;
 
@@ -263,7 +249,7 @@ export default function MenuScannerApp() {
   async function runPreset(presetId: string) {
     setError(null);
     setPreviewUrl(presetId === "cava" ? "/cava-nolita-example.png" : null);
-    setIsFeaturedExample(false);
+    setIsInitialSample(false);
     setScanning(true);
     setScanStage("Analyzing NYC menu & ranking protein per dollar...");
 
@@ -271,7 +257,7 @@ export default function MenuScannerApp() {
       const { data, error: fnErr } = await supabase.functions.invoke<MenuAnalysisResult>(
         "analyze-menu",
         {
-          body: { preset_id: presetId, group_size: groupSize },
+          body: { mode: "menu", preset_id: presetId, group_size: groupSize },
         }
       );
 
@@ -280,6 +266,7 @@ export default function MenuScannerApp() {
       }
 
       setResult(data);
+      setTimeout(() => verdictRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -294,7 +281,7 @@ export default function MenuScannerApp() {
 
     setError(null);
     setPreviewUrl(URL.createObjectURL(file));
-    setIsFeaturedExample(false);
+    setIsInitialSample(false);
     setScanning(true);
     setScanStage("Uploading menu photo to Supabase Storage...");
 
@@ -314,12 +301,12 @@ export default function MenuScannerApp() {
         .from("menu-scans")
         .getPublicUrl(fileName);
 
-      setScanStage("Vision AI extracting prices, protein & roasting rip-offs...");
+      setScanStage("Gemini Vision extracting prices, protein & group splits...");
 
       const { data, error: fnErr } = await supabase.functions.invoke<MenuAnalysisResult>(
         "analyze-menu",
         {
-          body: { image_url: pubData.publicUrl, group_size: groupSize },
+          body: { mode: "menu", image_url: pubData.publicUrl, group_size: groupSize },
         }
       );
 
@@ -328,6 +315,7 @@ export default function MenuScannerApp() {
       }
 
       setResult(data);
+      setTimeout(() => verdictRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Menu scan failed");
     } finally {
@@ -390,7 +378,6 @@ export default function MenuScannerApp() {
   }
 
   const sortedItems = useMemo<AnalyzedItem[]>(() => {
-    if (!result) return [];
     const copy = [...result.items];
     if (sortMode === "budget") {
       copy.sort((a, b) => b.protein_per_dollar - a.protein_per_dollar);
@@ -420,56 +407,54 @@ export default function MenuScannerApp() {
   }, [leaderboard, leaderboardTab]);
 
   return (
-    <div className="min-h-screen bg-[#090b0f] text-[#f3f5f8]">
+    <div className="min-h-screen bg-[#fafaf9] text-[#18181b]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#252d3d]">
+        <header className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-stone-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#3ecf8e] text-[#061710] flex items-center justify-center font-black text-sm tracking-tight">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm tracking-tight shadow-sm">
               g/$
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-stone-900">
                 Protein Per Dollar
               </h1>
-              <p className="text-xs text-[#9aa4b8]">
-                Snap any NYC menu → instant macro math, rip-off roasts &amp; group splits
+              <p className="text-xs text-stone-500">
+                Snap any NYC menu or food pic → instant g/$ math, rip-off roasts &amp; group splits
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#102a20] text-[#3ecf8e] border border-[#3ecf8e]/30 font-medium">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
-              Live NYC Feed ({leaderboard.length})
-            </span>
-          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+            <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-600" />
+            Live NYC Feed ({leaderboard.length})
+          </span>
         </header>
 
         {/* Dual Workflow Switcher */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => setWorkflow("menu")}
-            className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 ${
+            className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 shadow-xs ${
               workflow === "menu"
-                ? "bg-[#102a20]/60 border-[#3ecf8e] text-white"
-                : "bg-[#12161f] border-[#252d3d] text-[#9aa4b8] hover:border-[#3ecf8e]/50"
+                ? "bg-white border-emerald-600 ring-2 ring-emerald-600/15"
+                : "bg-white/80 border-stone-200 hover:border-stone-300"
             }`}
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                 workflow === "menu"
-                  ? "bg-[#3ecf8e] text-[#061710]"
-                  : "bg-[#090b0f] border border-[#252d3d] text-[#9aa4b8]"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-stone-100 text-stone-500"
               }`}
             >
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-white">1. Menu Scanner &amp; Group Split</div>
-              <div className="text-xs text-[#9aa4b8] truncate">
-                Rank menu by g/$ + pick complementary group dishes
+              <div className="text-sm font-bold text-stone-900">1. Menu Scanner &amp; Group Split</div>
+              <div className="text-xs text-stone-500 truncate">
+                Rank any menu by g/$ + complementary group dishes
               </div>
             </div>
           </button>
@@ -477,24 +462,24 @@ export default function MenuScannerApp() {
           <button
             type="button"
             onClick={() => setWorkflow("food")}
-            className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 ${
+            className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 shadow-xs ${
               workflow === "food"
-                ? "bg-[#102a20]/60 border-[#3ecf8e] text-white"
-                : "bg-[#12161f] border-[#252d3d] text-[#9aa4b8] hover:border-[#3ecf8e]/50"
+                ? "bg-white border-emerald-600 ring-2 ring-emerald-600/15"
+                : "bg-white/80 border-stone-200 hover:border-stone-300"
             }`}
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                 workflow === "food"
-                  ? "bg-[#3ecf8e] text-[#061710]"
-                  : "bg-[#090b0f] border border-[#252d3d] text-[#9aa4b8]"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-stone-100 text-stone-500"
               }`}
             >
               <UtensilsCrossed className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-white">2. Food Pic Estimator</div>
-              <div className="text-xs text-[#9aa4b8] truncate">
+              <div className="text-sm font-bold text-stone-900">2. Food Pic Estimator</div>
+              <div className="text-xs text-stone-500 truncate">
                 Snap your plate → estimate protein/$, cals &amp; sweet finish
               </div>
             </div>
@@ -504,19 +489,19 @@ export default function MenuScannerApp() {
         {/* ===================== WORKFLOW 2: FOOD PIC ESTIMATOR ===================== */}
         {workflow === "food" && (
           <section className="space-y-4">
-            <div className="bg-[#12161f] border border-[#252d3d] rounded-2xl p-4 sm:p-6 space-y-4">
+            <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-white flex items-center gap-2">
-                    <Camera className="w-4 h-4 text-[#3ecf8e]" />
+                  <h2 className="text-base font-bold text-stone-900 flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-emerald-600" />
                     Import a Pic of Your Food
                   </h2>
-                  <p className="text-xs text-[#9aa4b8]">
+                  <p className="text-xs text-stone-500">
                     Upload a photo of your plate or bowl + price paid → instant macro &amp; g/$ breakdown
                   </p>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-[#9aa4b8]">
+                <label className="flex items-center gap-2 text-xs font-medium text-stone-600">
                   Price paid ($):
                   <input
                     type="number"
@@ -524,7 +509,7 @@ export default function MenuScannerApp() {
                     min="1"
                     value={foodPriceInput}
                     onChange={(e) => setFoodPriceInput(e.target.value)}
-                    className="w-20 px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-[#252d3d] text-white text-xs font-semibold tabular-nums focus:outline-none focus:border-[#3ecf8e]"
+                    className="w-20 px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-300 text-stone-900 text-xs font-semibold tabular-nums focus:outline-none focus:border-emerald-600"
                   />
                 </label>
               </div>
@@ -533,8 +518,8 @@ export default function MenuScannerApp() {
                 onClick={() => !foodScanning && foodInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-2xl p-6 text-center transition cursor-pointer ${
                   foodScanning
-                    ? "border-[#3ecf8e]/50 bg-[#102a20]/30 cursor-wait"
-                    : "border-[#252d3d] hover:border-[#3ecf8e] bg-[#090b0f]/70"
+                    ? "border-emerald-400 bg-emerald-50/50 cursor-wait"
+                    : "border-stone-300 hover:border-emerald-500 bg-stone-50/70"
                 }`}
               >
                 <input
@@ -547,26 +532,26 @@ export default function MenuScannerApp() {
                 />
                 {foodScanning ? (
                   <div className="py-3 flex flex-col items-center gap-2">
-                    <Loader2 className="w-7 h-7 text-[#3ecf8e] animate-spin" />
-                    <p className="text-sm font-medium text-white">
-                      Estimating plate components, protein &amp; sweet pairing...
+                    <Loader2 className="w-7 h-7 text-emerald-600 animate-spin" />
+                    <p className="text-sm font-semibold text-stone-900">
+                      Gemini Vision estimating plate components, protein &amp; sweet pairing...
                     </p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2.5">
-                    <div className="w-12 h-12 rounded-2xl bg-[#191f2c] border border-[#252d3d] flex items-center justify-center text-[#3ecf8e]">
+                    <div className="w-12 h-12 rounded-2xl bg-white border border-stone-200 shadow-xs flex items-center justify-center text-emerald-600">
                       <UtensilsCrossed className="w-6 h-6" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-stone-900">
                         Snap or Import a Photo of Your Meal
                       </p>
-                      <p className="text-xs text-[#9aa4b8] mt-0.5">
+                      <p className="text-xs text-stone-500 mt-0.5">
                         Works on bowls, plates, sandwiches, or takeout containers
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#3ecf8e] text-[#061710] text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow-xs">
                         <Upload className="w-3.5 h-3.5" />
                         Upload Food Pic
                       </span>
@@ -576,9 +561,9 @@ export default function MenuScannerApp() {
                           ev.stopPropagation();
                           runSampleFoodPic();
                         }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#191f2c] border border-[#252d3d] hover:border-[#3ecf8e] text-white text-xs font-medium transition"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white border border-stone-300 hover:border-emerald-500 text-stone-800 text-xs font-semibold transition"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" />
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
                         Try Sample CAVA Bowl Pic
                       </button>
                     </div>
@@ -587,98 +572,96 @@ export default function MenuScannerApp() {
               </div>
 
               {foodError && (
-                <div className="p-3 rounded-xl bg-[#2a1418] border border-[#f87171]/40 text-xs text-[#fca5a5] flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#f87171]" />
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{foodError}</span>
                 </div>
               )}
             </div>
 
             {foodResult && (
-              <div className="bg-[#12161f] border border-[#3ecf8e]/40 rounded-2xl p-5 space-y-4">
+              <div className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-4 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#3ecf8e]/15 text-[#3ecf8e] border border-[#3ecf8e]/30">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                       Food Pic Estimate · {foodResult.restaurant_guess}
                     </span>
-                    <h3 className="text-lg font-bold text-white mt-1.5">
+                    <h3 className="text-lg font-bold text-stone-900 mt-1.5">
                       {foodResult.dish_name}
                     </h3>
-                    <p className="text-xs text-[#a7f3d0] mt-1">{foodResult.verdict}</p>
+                    <p className="text-xs text-emerald-700 font-medium mt-1">{foodResult.verdict}</p>
                   </div>
                   {foodPreviewUrl && (
                     <img
                       src={foodPreviewUrl}
                       alt="Uploaded meal"
-                      className="w-full sm:w-36 h-24 rounded-xl object-cover border border-[#252d3d]"
+                      className="w-full sm:w-36 h-24 rounded-xl object-cover border border-stone-200"
                     />
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-                  <div className="p-3 rounded-xl bg-[#102a20] border border-[#3ecf8e]/40">
-                    <div className="text-lg font-black text-[#3ecf8e] tabular-nums">
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-lg font-black text-emerald-700 tabular-nums">
                       {foodResult.protein_per_dollar.toFixed(2)}g/$
                     </div>
-                    <div className="text-xs text-[#a7f3d0]">Protein / Dollar</div>
+                    <div className="text-xs text-emerald-800">Protein / Dollar</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#090b0f] border border-[#252d3d]">
-                    <div className="text-lg font-bold text-white tabular-nums">
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div className="text-lg font-bold text-stone-900 tabular-nums">
                       {foodResult.protein_g}g
                     </div>
-                    <div className="text-xs text-[#9aa4b8]">Est. Protein</div>
+                    <div className="text-xs text-stone-500">Est. Protein</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#090b0f] border border-[#252d3d]">
-                    <div className="text-lg font-bold text-white tabular-nums">
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div className="text-lg font-bold text-stone-900 tabular-nums">
                       {foodResult.calories}
                     </div>
-                    <div className="text-xs text-[#9aa4b8]">
+                    <div className="text-xs text-stone-500">
                       kcal ({foodResult.protein_per_100kcal}g/100)
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#090b0f] border border-[#252d3d]">
-                    <div className="text-lg font-bold text-white tabular-nums">
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div className="text-lg font-bold text-stone-900 tabular-nums">
                       ${foodResult.estimated_price_usd.toFixed(2)}
                     </div>
-                    <div className="text-xs text-[#9aa4b8]">Meal Price</div>
+                    <div className="text-xs text-stone-500">Meal Price</div>
                   </div>
                 </div>
 
-                {/* Plate Breakdown */}
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#9aa4b8]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">
                     Detected Plate Breakdown
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {foodResult.components.map((c, idx) => (
                       <div
                         key={idx}
-                        className="p-2.5 rounded-xl bg-[#090b0f] border border-[#252d3d] flex items-center justify-between text-xs"
+                        className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between text-xs"
                       >
-                        <span className="text-white font-medium">{c.name}</span>
-                        <span className="text-[#9aa4b8] tabular-nums shrink-0 ml-2">
-                          <strong className="text-[#3ecf8e]">{c.protein_g}g</strong> · {c.calories} kcal
+                        <span className="text-stone-900 font-medium">{c.name}</span>
+                        <span className="text-stone-500 tabular-nums shrink-0 ml-2">
+                          <strong className="text-emerald-700">{c.protein_g}g</strong> · {c.calories} kcal
                         </span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Complementary Sweet Finish */}
                 {foodResult.sweet_finish && (
-                  <div className="p-3.5 rounded-xl bg-[#191f2c] border border-[#fbbf24]/40 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold uppercase tracking-wider text-[#fbbf24]">
+                      <span className="font-bold uppercase tracking-wider text-amber-800">
                         Complementary Sweet Finish
                       </span>
-                      <span className="text-[#fde68a] font-semibold tabular-nums">
+                      <span className="text-amber-900 font-semibold tabular-nums">
                         {foodResult.sweet_finish.calories} kcal · {foodResult.sweet_finish.sugar_g}g sugar
                       </span>
                     </div>
-                    <div className="text-sm font-semibold text-white">
+                    <div className="text-sm font-semibold text-stone-900">
                       {foodResult.sweet_finish.name}
                     </div>
-                    <p className="text-xs text-[#9aa4b8]">{foodResult.sweet_finish.why}</p>
+                    <p className="text-xs text-stone-600">{foodResult.sweet_finish.why}</p>
                   </div>
                 )}
               </div>
@@ -686,396 +669,373 @@ export default function MenuScannerApp() {
           </section>
         )}
 
-        {/* ===================== WORKFLOW 1: MENU SCANNER & GROUP SPLIT ===================== */}
-        {workflow === "menu" && result && (
-          <section className="space-y-4">
-            <div className="bg-[#12161f] border border-[#252d3d] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1.5 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {isFeaturedExample && (
-                    <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#3ecf8e]/15 text-[#3ecf8e] border border-[#3ecf8e]/30">
-                      Live NYC Example
-                    </span>
-                  )}
-                  <span className="text-xs text-[#9aa4b8]">
-                    {result.items.length} menu items parsed &amp; ranked
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#3ecf8e] shrink-0" />
-                  {result.restaurant_name}
-                </h2>
-                <p className="text-xs text-[#9aa4b8]">
-                  {isFeaturedExample
-                    ? "Screenshot from CAVA's live Nolita menu → instant protein-per-dollar verdict & group split. Scroll down to scan your own menu."
-                    : "Ranked by protein per dollar with complementary group dish recommendations below."}
-                </p>
-              </div>
-              {previewUrl && (
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 group relative block overflow-hidden rounded-xl border border-[#252d3d] hover:border-[#3ecf8e] transition"
-                >
-                  <img
-                    src={previewUrl}
-                    alt="Scanned CAVA Nolita menu screenshot"
-                    className="w-full sm:w-52 h-28 object-cover object-top"
-                  />
-                  <span className="absolute bottom-1.5 right-1.5 text-[10px] font-semibold px-2 py-0.5 rounded bg-black/75 text-white">
-                    Menu Screenshot
-                  </span>
-                </a>
-              )}
-            </div>
-
-            {/* Winner + Rip-Off Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* The Winner */}
-              <div className="bg-gradient-to-br from-[#102a20] to-[#12161f] border border-[#3ecf8e]/50 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#3ecf8e]">
-                    <Trophy className="w-4 h-4" />
-                    The Winner
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#3ecf8e] text-[#061710] text-xs font-black tabular-nums">
-                    {result.winner.protein_per_dollar.toFixed(2)}g / $
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white leading-snug">
-                    {result.winner.name}
-                  </h3>
-                  <p className="text-xs text-[#a7f3d0] mt-1 tabular-nums">
-                    {result.winner.protein_g}g protein for ${result.winner.price_usd.toFixed(2)} ·{" "}
-                    {result.winner.calories} kcal ({result.winner.protein_per_100kcal}g/100kcal)
-                  </p>
-                </div>
-                <p className="text-xs text-[#d1fae5]/80 bg-[#090b0f]/40 rounded-xl p-2.5 border border-[#3ecf8e]/20">
-                  {result.winner.note}
-                </p>
-              </div>
-
-              {/* The Rip-Off */}
-              <div className="bg-gradient-to-br from-[#2a1418] to-[#12161f] border border-[#f87171]/40 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#f87171]">
-                    <Flame className="w-4 h-4" />
-                    The Rip-Off
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#f87171]/20 text-[#fca5a5] border border-[#f87171]/40 text-xs font-bold tabular-nums">
-                    {result.rip_off.protein_per_dollar.toFixed(2)}g / $
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white leading-snug">
-                    {result.rip_off.name}
-                  </h3>
-                  <p className="text-xs text-[#fca5a5] mt-1 tabular-nums">
-                    Only {result.rip_off.protein_g}g protein for ${result.rip_off.price_usd.toFixed(2)}
-                  </p>
-                </div>
-                <p className="text-xs text-[#fecaca] italic bg-[#090b0f]/40 rounded-xl p-2.5 border border-[#f87171]/20">
-                  &ldquo;{result.rip_off.roast}&rdquo;
-                </p>
-              </div>
-            </div>
-
-            {/* Complementary Group Combo */}
-            {result.group_combo && (
-              <div
-                className={`rounded-2xl p-5 border space-y-3 transition ${
-                  groupMode
-                    ? "bg-[#191f2c] border-[#fbbf24]/50"
-                    : "bg-[#12161f] border-[#252d3d]"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#fbbf24]" />
-                    <h3 className="text-sm font-bold text-white">
-                      {result.group_combo.title}
-                    </h3>
-                  </div>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30 font-medium">
-                    Complementary Group Split
-                  </span>
-                </div>
-                <p className="text-xs text-[#9aa4b8]">{result.group_combo.summary}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {result.group_combo.picks.map((pick, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-[#090b0f] border border-[#252d3d] space-y-1"
-                    >
-                      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#fbbf24]">
-                        {pick.role}
-                      </div>
-                      <div className="text-xs font-semibold text-white leading-snug">
-                        {pick.item_name}
-                      </div>
-                      <p className="text-xs text-[#9aa4b8] leading-relaxed">{pick.why}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Quick Sort Toggles + Ranked List */}
-            <div className="bg-[#12161f] border border-[#252d3d] rounded-2xl p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#9aa4b8]">
-                  Full Menu Breakdown
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { id: "budget", label: "Best g/$ (Budget)" },
-                    { id: "cutting", label: "Best g/100kcal (Cutting)" },
-                    { id: "bulking", label: "Max Protein (Bulking)" },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setSortMode(tab.id as SortMode)}
-                      className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition ${
-                        sortMode === tab.id
-                          ? "bg-[#3ecf8e] text-[#061710] border-[#3ecf8e]"
-                          : "bg-[#090b0f] text-[#9aa4b8] border-[#252d3d] hover:text-white"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                {sortedItems.map((item, idx) => {
-                  const metricVal =
-                    sortMode === "budget"
-                      ? item.protein_per_dollar
-                      : sortMode === "cutting"
-                      ? item.protein_per_100kcal
-                      : item.protein_g;
-                  const metricLabel =
-                    sortMode === "budget"
-                      ? `${item.protein_per_dollar.toFixed(2)}g / $`
-                      : sortMode === "cutting"
-                      ? `${item.protein_per_100kcal}g / 100kcal`
-                      : `${item.protein_g}g protein`;
-                  const pct = Math.max(8, Math.round((metricVal / maxMetricValue) * 100));
-
-                  return (
-                    <div
-                      key={`${item.name}-${idx}`}
-                      className="p-3.5 rounded-xl bg-[#090b0f] border border-[#252d3d] space-y-2"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-[#9aa4b8] tabular-nums">
-                              #{idx + 1}
-                            </span>
-                            <span className="text-sm font-semibold text-white">
-                              {item.name}
-                            </span>
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#191f2c] text-[#9aa4b8] border border-[#252d3d]">
-                              {item.flavor_profile}
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#9aa4b8] mt-1">{item.note}</p>
-                        </div>
-                        <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-[#102a20] text-[#3ecf8e] border border-[#3ecf8e]/30 tabular-nums">
-                          {metricLabel}
-                        </span>
-                      </div>
-
-                      {/* Metric Progress Bar */}
-                      <div className="w-full h-1.5 rounded-full bg-[#191f2c] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#3ecf8e] transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-4 text-xs text-[#9aa4b8] tabular-nums">
-                        <span>
-                          <strong className="text-white">{item.protein_g}g</strong> protein
-                        </span>
-                        <span>
-                          <strong className="text-white">${item.price_usd.toFixed(2)}</strong>
-                        </span>
-                        <span>
-                          <strong className="text-white">{item.calories}</strong> kcal
-                        </span>
-                        <span className="ml-auto hidden sm:inline">
-                          {item.protein_per_dollar.toFixed(2)}g/$ · {item.protein_per_100kcal}g/100kcal
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ===================== SCAN YOUR OWN MENU ===================== */}
+        {/* ===================== WORKFLOW 1: UNIFIED MENU SCANNER + RESULT ===================== */}
         {workflow === "menu" && (
-        <section id="scanner" className="bg-[#12161f] border border-[#252d3d] rounded-2xl p-4 sm:p-6 space-y-5 scroll-mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-white">Scan Your Own Menu</h2>
-              <p className="text-xs text-[#9aa4b8]">
-                Upload any restaurant menu photo or tap another NYC spot
-              </p>
-            </div>
+          <>
+            {/* Scanner Bar (Always at top so uploading & results feel 100% unified) */}
+            <section
+              id="scanner"
+              className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-stone-900">
+                    Scan Any Menu Photo or Pick an NYC Spot
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Upload a screenshot or menu board to replace the verdict below in real time
+                  </p>
+                </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex p-1 rounded-xl bg-[#090b0f] border border-[#252d3d]">
-                <button
-                  type="button"
-                  onClick={() => setGroupMode(false)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                    !groupMode
-                      ? "bg-[#3ecf8e] text-[#061710]"
-                      : "text-[#9aa4b8] hover:text-white"
-                  }`}
-                >
-                  Solo Order
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGroupMode(true)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                    groupMode
-                      ? "bg-[#3ecf8e] text-[#061710]"
-                      : "text-[#9aa4b8] hover:text-white"
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  Going with a Group
-                </button>
-              </div>
-
-              {groupMode && (
-                <div className="flex items-center gap-1.5 text-xs text-[#9aa4b8]">
-                  {[2, 3, 4].map((n) => (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200">
                     <button
-                      key={n}
                       type="button"
-                      onClick={() => setGroupSize(n)}
-                      className={`w-7 h-7 rounded-lg border font-semibold transition ${
-                        groupSize === n
-                          ? "bg-[#3ecf8e]/15 border-[#3ecf8e] text-[#3ecf8e]"
-                          : "bg-[#090b0f] border-[#252d3d] text-[#9aa4b8] hover:text-white"
+                      onClick={() => setGroupMode(false)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                        !groupMode
+                          ? "bg-white text-stone-900 shadow-xs"
+                          : "text-stone-500 hover:text-stone-900"
                       }`}
                     >
-                      {n}
+                      Solo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGroupMode(true)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                        groupMode
+                          ? "bg-white text-stone-900 shadow-xs"
+                          : "text-stone-500 hover:text-stone-900"
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5 text-amber-600" />
+                      Group Split
+                    </button>
+                  </div>
+
+                  {groupMode && (
+                    <div className="flex items-center gap-1 text-xs">
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setGroupSize(n)}
+                          className={`w-7 h-7 rounded-lg border font-semibold transition ${
+                            groupSize === n
+                              ? "bg-amber-50 border-amber-400 text-amber-800"
+                              : "bg-white border-stone-200 text-stone-500 hover:text-stone-900"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+                {/* Upload Dropzone */}
+                <div
+                  onClick={() => !scanning && fileInputRef.current?.click()}
+                  className={`md:col-span-5 border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center text-center transition cursor-pointer ${
+                    scanning
+                      ? "border-emerald-400 bg-emerald-50/50 cursor-wait"
+                      : "border-stone-300 hover:border-emerald-500 bg-stone-50/70"
+                  }`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    disabled={scanning}
+                  />
+                  {scanning ? (
+                    <div className="flex flex-col items-center gap-1.5 py-1">
+                      <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
+                      <p className="text-xs font-semibold text-stone-900">{scanStage}</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow-xs">
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload Menu Photo
+                      </span>
+                      <p className="text-[11px] text-stone-500">
+                        Menu board, paper menu, or screenshot
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4 Quick NYC Presets */}
+                <div className="md:col-span-7 grid grid-cols-2 gap-2">
+                  {NYC_PRESETS.map((spot) => (
+                    <button
+                      key={spot.id}
+                      type="button"
+                      disabled={scanning}
+                      onClick={() => runPreset(spot.id)}
+                      className="text-left p-3 rounded-xl bg-stone-50 border border-stone-200 hover:border-emerald-500 hover:bg-white transition disabled:opacity-50"
+                    >
+                      <div className="text-sm font-semibold text-stone-900">{spot.label}</div>
+                      <div className="text-xs text-stone-500">{spot.sub}</div>
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{error}</span>
+                </div>
               )}
-            </div>
-          </div>
+            </section>
 
-          <div
-            onClick={() => !scanning && fileInputRef.current?.click()}
-            className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition cursor-pointer ${
-              scanning
-                ? "border-[#3ecf8e]/50 bg-[#102a20]/30 cursor-wait"
-                : "border-[#252d3d] hover:border-[#3ecf8e] bg-[#090b0f]/70"
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-              disabled={scanning}
-            />
-
-            {scanning ? (
-              <div className="py-3 flex flex-col items-center gap-2.5">
-                <Loader2 className="w-7 h-7 text-[#3ecf8e] animate-spin" />
-                <p className="text-sm font-medium text-white">{scanStage}</p>
-                <p className="text-xs text-[#9aa4b8]">
-                  Calculating g/$ ratios &amp; streaming to the NYC leaderboard...
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#191f2c] border border-[#252d3d] flex items-center justify-center text-[#3ecf8e]">
-                  <Camera className="w-6 h-6" />
+            {/* Unified Ranked Verdict (Identical for sample & uploaded menus) */}
+            <section ref={verdictRef} className="space-y-4 scroll-mt-6">
+              <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {isInitialSample ? "Sample NYC Scan" : "Live Scan Verdict"}
+                    </span>
+                    <span className="text-xs text-stone-500">
+                      {result.items.length} menu items parsed &amp; ranked
+                    </span>
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-stone-900 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-emerald-600 shrink-0" />
+                    {result.restaurant_name}
+                  </h2>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    Snap a Menu Photo or Upload Screenshot
-                  </p>
-                  <p className="text-xs text-[#9aa4b8] mt-0.5">
-                    Works with restaurant boards, paper menus, or DoorDash screenshots
+                {previewUrl && (
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 relative block overflow-hidden rounded-xl border border-stone-200 hover:border-emerald-500 transition"
+                  >
+                    <img
+                      src={previewUrl}
+                      alt="Scanned menu preview"
+                      className="w-full sm:w-44 h-24 object-cover object-top"
+                    />
+                    <span className="absolute bottom-1.5 right-1.5 text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-900/80 text-white">
+                      Scanned Menu
+                    </span>
+                  </a>
+                )}
+              </div>
+
+              {/* Winner + Rip-Off Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
+                      <Trophy className="w-4 h-4 text-emerald-600" />
+                      The Winner
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-black tabular-nums">
+                      {result.winner.protein_per_dollar.toFixed(2)}g / $
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-stone-900 leading-snug">
+                      {result.winner.name}
+                    </h3>
+                    <p className="text-xs text-emerald-900 mt-1 tabular-nums font-medium">
+                      {result.winner.protein_g}g protein for ${result.winner.price_usd.toFixed(2)} ·{" "}
+                      {result.winner.calories} kcal ({result.winner.protein_per_100kcal}g/100kcal)
+                    </p>
+                  </div>
+                  <p className="text-xs text-stone-700 bg-white/80 rounded-xl p-2.5 border border-emerald-200/80">
+                    {result.winner.note}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1.5 rounded-lg bg-[#3ecf8e] text-[#061710] text-xs font-semibold">
-                  <Upload className="w-3.5 h-3.5" />
-                  Choose Photo
-                </span>
+
+                <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
+                      <Flame className="w-4 h-4 text-rose-600" />
+                      The Rip-Off
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold tabular-nums">
+                      {result.rip_off.protein_per_dollar.toFixed(2)}g / $
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-stone-900 leading-snug">
+                      {result.rip_off.name}
+                    </h3>
+                    <p className="text-xs text-rose-800 mt-1 tabular-nums font-medium">
+                      Only {result.rip_off.protein_g}g protein for ${result.rip_off.price_usd.toFixed(2)}
+                    </p>
+                  </div>
+                  <p className="text-xs text-rose-900 italic bg-white/80 rounded-xl p-2.5 border border-rose-200/80">
+                    &ldquo;{result.rip_off.roast}&rdquo;
+                  </p>
+                </div>
               </div>
-            )}
-          </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-[#9aa4b8]">
-              <span>Or tap a pre-loaded NYC spot (instant demo):</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {NYC_PRESETS.map((spot) => (
-                <button
-                  key={spot.id}
-                  type="button"
-                  disabled={scanning}
-                  onClick={() => runPreset(spot.id)}
-                  className="text-left p-3 rounded-xl bg-[#090b0f] border border-[#252d3d] hover:border-[#3ecf8e] transition disabled:opacity-50"
-                >
-                  <div className="text-sm font-semibold text-white">{spot.label}</div>
-                  <div className="text-xs text-[#9aa4b8] mt-0.5">{spot.sub}</div>
-                </button>
-              ))}
-            </div>
-          </div>
+              {/* Complementary Group Combo */}
+              {result.group_combo && groupMode && (
+                <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-amber-700" />
+                      <h3 className="text-sm font-bold text-stone-900">
+                        {result.group_combo.title}
+                      </h3>
+                    </div>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 font-semibold">
+                      Complementary Group Split
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-600">{result.group_combo.summary}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {result.group_combo.picks.map((pick, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl bg-white border border-amber-200/80 space-y-1"
+                      >
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-amber-700">
+                          {pick.role}
+                        </div>
+                        <div className="text-xs font-bold text-stone-900 leading-snug">
+                          {pick.item_name}
+                        </div>
+                        <p className="text-xs text-stone-600 leading-relaxed">{pick.why}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {error && (
-            <div className="p-3 rounded-xl bg-[#2a1418] border border-[#f87171]/40 text-xs text-[#fca5a5] flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-[#f87171]" />
-              <span>{error}</span>
-            </div>
-          )}
-        </section>
+              {/* Quick Sort Toggles + Ranked List */}
+              <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Full Menu Breakdown
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: "budget", label: "Best g/$ (Budget)" },
+                      { id: "cutting", label: "Best g/100kcal (Cutting)" },
+                      { id: "bulking", label: "Max Protein (Bulking)" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSortMode(tab.id as SortMode)}
+                        className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition ${
+                          sortMode === tab.id
+                            ? "bg-emerald-600 text-white border-emerald-600"
+                            : "bg-stone-50 text-stone-600 border-stone-200 hover:text-stone-900"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {sortedItems.map((item, idx) => {
+                    const metricVal =
+                      sortMode === "budget"
+                        ? item.protein_per_dollar
+                        : sortMode === "cutting"
+                        ? item.protein_per_100kcal
+                        : item.protein_g;
+                    const metricLabel =
+                      sortMode === "budget"
+                        ? `${item.protein_per_dollar.toFixed(2)}g / $`
+                        : sortMode === "cutting"
+                        ? `${item.protein_per_100kcal}g / 100kcal`
+                        : `${item.protein_g}g protein`;
+                    const pct = Math.max(8, Math.round((metricVal / maxMetricValue) * 100));
+
+                    return (
+                      <div
+                        key={`${item.name}-${idx}`}
+                        className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-stone-400 tabular-nums">
+                                #{idx + 1}
+                              </span>
+                              <span className="text-sm font-bold text-stone-900">
+                                {item.name}
+                              </span>
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-white text-stone-600 border border-stone-200">
+                                {item.flavor_profile}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 mt-1">{item.note}</p>
+                          </div>
+                          <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+                            {metricLabel}
+                          </span>
+                        </div>
+
+                        <div className="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-4 text-xs text-stone-500 tabular-nums">
+                          <span>
+                            <strong className="text-stone-900">{item.protein_g}g</strong> protein
+                          </span>
+                          <span>
+                            <strong className="text-stone-900">${item.price_usd.toFixed(2)}</strong>
+                          </span>
+                          <span>
+                            <strong className="text-stone-900">{item.calories}</strong> kcal
+                          </span>
+                          <span className="ml-auto hidden sm:inline">
+                            {item.protein_per_dollar.toFixed(2)}g/$ · {item.protein_per_100kcal}g/100kcal
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          </>
         )}
 
         {/* ===================== LIVE NYC LEADERBOARD ===================== */}
-        <section className="bg-[#12161f] border border-[#252d3d] rounded-2xl p-4 sm:p-6 space-y-4">
+        <section className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Radio className="w-4 h-4 text-[#3ecf8e] animate-pulse" />
+              <h2 className="text-base font-bold text-stone-900 flex items-center gap-2">
+                <Radio className="w-4 h-4 text-emerald-600 animate-pulse" />
                 Live NYC Protein-Per-Dollar Leaderboard
               </h2>
-              <p className="text-xs text-[#9aa4b8]">
-                Powered by Supabase Realtime — every menu scanned in the room streams in live
+              <p className="text-xs text-stone-500">
+                Powered by Supabase Realtime — every menu or meal scanned streams in live
               </p>
             </div>
 
-            <div className="inline-flex p-1 rounded-lg bg-[#090b0f] border border-[#252d3d] text-xs">
+            <div className="inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200 text-xs">
               <button
                 type="button"
                 onClick={() => setLeaderboardTab("top")}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
+                className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   leaderboardTab === "top"
-                    ? "bg-[#3ecf8e] text-[#061710]"
-                    : "text-[#9aa4b8] hover:text-white"
+                    ? "bg-white text-stone-900 shadow-xs"
+                    : "text-stone-500 hover:text-stone-900"
                 }`}
               >
                 Top Deals
@@ -1083,10 +1043,10 @@ export default function MenuScannerApp() {
               <button
                 type="button"
                 onClick={() => setLeaderboardTab("recent")}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
+                className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   leaderboardTab === "recent"
-                    ? "bg-[#3ecf8e] text-[#061710]"
-                    : "text-[#9aa4b8] hover:text-white"
+                    ? "bg-white text-stone-900 shadow-xs"
+                    : "text-stone-500 hover:text-stone-900"
                 }`}
               >
                 Latest Live
@@ -1094,10 +1054,10 @@ export default function MenuScannerApp() {
             </div>
           </div>
 
-          <div className="divide-y divide-[#252d3d] border border-[#252d3d] rounded-xl overflow-hidden bg-[#090b0f]">
+          <div className="divide-y divide-stone-200 border border-stone-200 rounded-xl overflow-hidden bg-stone-50/50">
             {displayedLeaderboard.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#9aa4b8]">
-                No scans yet — tap a spot above to kick off the NYC leaderboard.
+              <div className="p-6 text-center text-xs text-stone-500">
+                No scans yet — upload a menu or tap a spot above to kick off the NYC leaderboard.
               </div>
             ) : (
               displayedLeaderboard.map((row, idx) => {
@@ -1106,31 +1066,31 @@ export default function MenuScannerApp() {
                   <div
                     key={row.id}
                     className={`p-3.5 flex items-center justify-between gap-3 transition ${
-                      isNew ? "bg-[#102a20]/60" : ""
+                      isNew ? "bg-emerald-50" : "bg-white"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-6 text-center text-xs font-bold text-[#9aa4b8] tabular-nums shrink-0">
+                      <span className="w-6 text-center text-xs font-bold text-stone-400 tabular-nums shrink-0">
                         {leaderboardTab === "top" ? `#${idx + 1}` : "•"}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-white truncate">
+                          <span className="text-sm font-semibold text-stone-900 truncate">
                             {row.best_item}
                           </span>
                           {isNew && (
-                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#3ecf8e] text-[#061710]">
+                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white">
                               LIVE
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#9aa4b8] truncate">
+                        <div className="text-xs text-stone-500 truncate">
                           {row.restaurant_name} · {row.protein_g}g protein for $
                           {Number(row.price_usd).toFixed(2)}
                         </div>
                       </div>
                     </div>
-                    <span className="shrink-0 text-xs font-black px-2.5 py-1 rounded-lg bg-[#102a20] text-[#3ecf8e] border border-[#3ecf8e]/30 tabular-nums">
+                    <span className="shrink-0 text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
                       {Number(row.protein_per_dollar).toFixed(2)}g / $
                     </span>
                   </div>
