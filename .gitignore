@@ -1,0 +1,14 @@
+# dependencies & next
+node_modules/
+.next/
+out/
+
+# local env files
+.env
+.env*.local
+
+# vercel
+.vercel
+
+# supabase local
+supabase/.temp
