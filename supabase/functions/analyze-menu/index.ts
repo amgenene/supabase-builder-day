@@ -110,6 +110,15 @@ function enrichAndRank(rawItems: RawMenuItem[]): {
   };
 }
 
+async function fetchGeminiWithRetry(url: string, init: RequestInit): Promise<Response> {
+  let res = await fetch(url, init);
+  if (res.status === 429 || res.status >= 500) {
+    await new Promise((r) => setTimeout(r, 1200));
+    res = await fetch(url, init);
+  }
+  return res;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -222,7 +231,7 @@ Identify the dish, break down its visible components (with protein_g and calorie
 Write a punchy 1-line verdict on the protein-per-dollar value, and recommend 1 complementary healthier sweet finish (under 180 kcal) that pairs with this meal's flavor profile.
 Return ONLY valid JSON.`;
 
-      const geminiRes = await fetch(
+      const geminiRes = await fetchGeminiWithRetry(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
           method: "POST",
@@ -361,7 +370,7 @@ Extract 3 to 12 real menu items with their visible prices in USD, realistic esti
 Also write a funny 1-line NYC-style roast of the worst protein-per-dollar item (rip_off_roast).
 Return ONLY valid JSON matching the schema.`;
 
-        const geminiRes = await fetch(
+        const geminiRes = await fetchGeminiWithRetry(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`,
           {
             method: "POST",
